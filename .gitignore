@@ -1,0 +1,30 @@
+# Environment & API Keys
+.env
+.env.local
+*.env
+
+# Google credentials
+*.json
+!package.json
+
+# Vector DB
+chroma_db/
+.chroma_data/
+
+# Metadata
+documents_meta.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+env/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+

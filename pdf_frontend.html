@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محادثة PDF بالعربي</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 900px;
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 { font-size: 2rem; margin-bottom: 10px; }
+        .header p { opacity: 0.9; font-size: 1rem; }
+        .content { padding: 30px; }
+        .upload-section {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .upload-section:hover { border-color: #764ba2; background: #f8f9fa; }
+        .upload-section.dragover { background: #e9ecef; border-color: #764ba2; }
+        .upload-section input[type="file"] { display: none; }
+        .upload-icon { font-size: 3rem; margin-bottom: 15px; }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+            font-weight: bold;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .doc-info {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .doc-info.active { display: block; }
+        .doc-info h3 { color: #667eea; margin-bottom: 10px; }
+        .doc-info p { margin: 5px 0; color: #666; }
+        .chat-section { display: none; }
+        .chat-section.active { display: block; }
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: #f8f9fa;
+        }
+        .message { margin-bottom: 20px; display: flex; flex-direction: column; }
+        .message.user { align-items: flex-end; }
+        .message.bot { align-items: flex-start; }
+        .message-bubble {
+            max-width: 70%;
+            padding: 15px 20px;
+            border-radius: 20px;
+            word-wrap: break-word;
+        }
+        .message.user .message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .message.bot .message-bubble {
+            background: white;
+            border: 1px solid #dee2e6;
+            color: #333;
+        }
+        .citations {
+            margin-top: 10px;
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 10px;
+            font-size: 0.85rem;
+        }
+        .citation {
+            margin: 5px 0;
+            padding: 8px;
+            background: white;
+            border-radius: 5px;
+        }
+        .citation strong { color: #667eea; }
+        .input-area { display: flex; gap: 10px; }
+        .input-area input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 25px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .input-area input:focus { border-color: #667eea; }
+        .loader { display: none; text-align: center; padding: 20px; }
+        .loader.active { display: block; }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .progress-bar { display: none; height: 6px; background: #e9ecef; border-radius: 10px; overflow: hidden; margin-top: 15px; }
+        .progress-bar.active { display: block; }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+            animation: progress 2s ease-in-out infinite;
+        }
+        @keyframes progress {
+            0% { width: 0%; }
+            50% { width: 70%; }
+            100% { width: 100%; }
+        }
+        .alert { padding: 15px; border-radius: 10px; margin-bottom: 20px; display: none; }
+        .alert.active { display: block; }
+        .alert.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 محادثة PDF بالعربي</h1>
+            <p>ارفع ملف PDF واسأل أي سؤال عن محتواه</p>
+        </div>
+
+        <div class="content">
+            <div id="alert" class="alert"></div>
+
+            <div id="uploadSection" class="upload-section">
+                <div class="upload-icon">📤</div>
+                <h3>اسحب ملف PDF هنا أو انقر للاختيار</h3>
+                <p style="margin: 15px 0; color: #666;">الحد الأقصى: 25 ميجابايت | يدعم OCR للصور</p>
+                <input type="file" id="fileInput" accept=".pdf">
+                <button class="btn" onclick="document.getElementById('fileInput').click()">اختر ملف PDF</button>
+                <div id="progressBar" class="progress-bar"><div class="progress-fill"></div></div>
+            </div>
+
+            <div id="docInfo" class="doc-info">
+                <h3>📋 معلومات المستند</h3>
+                <p><strong>الاسم:</strong> <span id="docTitle"></span></p>
+                <p><strong>الصفحات:</strong> <span id="docPages"></span></p>
+                <p><strong>المقاطع:</strong> <span id="docChunks"></span></p>
+                <p><strong>OCR:</strong> <span id="docOCR"></span></p>
+            </div>
+
+            <div id="chatSection" class="chat-section">
+                <div id="chatMessages" class="chat-messages">
+                    <div class="message bot">
+                        <div class="message-bubble">مرحباً! اسأل أي سؤال عن محتوى المستند 😊</div>
+                    </div>
+                </div>
+
+                <div class="loader" id="loader">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px; color: #666;">جاري البحث والإجابة...</p>
+                </div>
+
+                <div class="input-area">
+                    <input type="text" id="questionInput" placeholder="اكتب سؤالك هنا..." onkeypress="handleKeyPress(event)">
+                    <button class="btn" onclick="sendQuestion()">إرسال</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://34.132.130.63:8000';
+        let currentDocId = null;
+
+        const uploadSection = document.getElementById('uploadSection');
+        const fileInput = document.getElementById('fileInput');
+
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('dragover');
+        });
+
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) handleFile(files[0]);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) handleFile(e.target.files[0]);
+        });
+
+        async function handleFile(file) {
+            if (!file.name.endsWith('.pdf')) {
+                showAlert('يرجى اختيار ملف PDF فقط', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+            showProgress(true);
+            hideAlert();
+
+            try {
+                const response = await fetch(`${API_URL}/ingest`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    currentDocId = data.doc_id;
+                    showDocInfo(file.name, data);
+                    showAlert(`✅ تم رفع المستند بنجاح! (${data.processing_time_ms.toFixed(0)} مللي ثانية)`, 'success');
+                    showChatSection();
+                } else {
+                    showAlert(`❌ خطأ: ${data.detail}`, 'error');
+                }
+            } catch (error) {
+                showAlert(`❌ خطأ في الاتصال: ${error.message}`, 'error');
+            } finally {
+                showProgress(false);
+            }
+        }
+
+        function showDocInfo(filename, data) {
+            document.getElementById('docTitle').textContent = filename;
+            document.getElementById('docPages').textContent = data.pages;
+            document.getElementById('docChunks').textContent = data.chunks_count;
+            document.getElementById('docOCR').textContent = data.ocr_used ? 'نعم' : 'لا';
+            document.getElementById('docInfo').classList.add('active');
+        }
+
+        function showChatSection() {
+            document.getElementById('chatSection').classList.add('active');
+            document.getElementById('questionInput').focus();
+        }
+
+        async function sendQuestion() {
+            const input = document.getElementById('questionInput');
+            const question = input.value.trim();
+
+            if (!question) return;
+            if (!currentDocId) {
+                showAlert('يرجى رفع مستند أولاً', 'error');
+                return;
+            }
+
+            addMessage(question, 'user');
+            input.value = '';
+            document.getElementById('loader').classList.add('active');
+
+            try {
+                const response = await fetch(`${API_URL}/chat`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        doc_id: currentDocId,
+                        question: question,
+                        k: 12
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    addMessage(data.answer, 'bot', data.citations, data.processing_time_ms);
+                } else {
+                    addMessage(`❌ خطأ: ${data.detail}`, 'bot');
+                }
+            } catch (error) {
+                addMessage(`❌ خطأ في الاتصال: ${error.message}`, 'bot');
+            } finally {
+                document.getElementById('loader').classList.remove('active');
+            }
+        }
+
+        function addMessage(text, type, citations = null, time = null) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+
+            let html = `<div class="message-bubble">${text}</div>`;
+
+            if (citations && citations.length > 0) {
+                html += '<div class="citations"><strong>📚 المصادر:</strong>';
+                citations.forEach((cite) => {
+                    html += `<div class="citation">
+                        <strong>صفحة ${cite.page}</strong>
+                        ${cite.section_title ? ` - ${cite.section_title}` : ''}
+                        ${cite.is_table ? ' [جدول]' : ''}
+                        <br><small>${cite.snippet}</small>
+                    </div>`;
+                });
+                html += '</div>';
+            }
+
+            if (time) {
+                html += `<small style="margin-top: 5px; opacity: 0.7;">⏱️ ${time.toFixed(0)} مللي ثانية</small>`;
+            }
+
+            messageDiv.innerHTML = html;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') sendQuestion();
+        }
+
+        function showProgress(show) {
+            const progressBar = document.getElementById('progressBar');
+            if (show) progressBar.classList.add('active');
+            else progressBar.classList.remove('active');
+        }
+
+        function showAlert(message, type) {
+            const alert = document.getElementById('alert');
+            alert.textContent = message;
+            alert.className = `alert ${type} active`;
+            setTimeout(() => hideAlert(), 5000);
+        }
+
+        function hideAlert() {
+            document.getElementById('alert').classList.remove('active');
+        }
+    </script>
+</body>
+</html>
+
